@@ -1,83 +1,138 @@
-
 # makesitex
 
-makesitex
+A small static-site generator based on Sunaina Pai's
+[makesite](https://github.com/sunainapai/makesite).
 
-A static site generator (yes, another one), building on the excellent work of Sunaina Pai’s [makesite](https://github.com/sunainapai/makesite).
+makesitex turns Markdown or HTML content into a static site using Jinja
+templates and a single JSON configuration file. It intentionally remains a
+small, flat Python project: one command-line module and one reusable core
+module.
 
-Over time, I made substantial modifications to the original script—some out of necessity, others for pure fun. At this point, it no longer makes sense to refer to it as makesite, but it would also feel wrong to give it an entirely different name, so: makesitex.
+## Installation
 
-The main differences between makesitex and the original makesite are:
-
-- Greater flexibility with `site.json` for easy customization without modifying code.
-- Use of Jinja2 templates instead of custom value expansion.
-- Improved code robustness (although subjective).
-- And, well... it’s mine.
-
-## Usage
-
-Clone this project. If you plan to use the provided build scripts, install [bluish](https://github.com/luismedel/bluish).
+Install the command directly from GitHub:
 
 ```sh
-git clone https://github.com/luismedel/makesitex
+python -m pip install \
+  "makesitex @ git+https://github.com/luismedel/makesitex.git@master"
+```
+
+For a reproducible site build, pin a tag or commit in its requirements file:
+
+```text
+makesitex @ git+https://github.com/luismedel/makesitex.git@<commit>
+```
+
+The installation provides the `makesitex` command. It can also be invoked as
+`python -m makesitex`.
+
+## Quick start
+
+A site needs only three entries in its working directory:
+
+```text
+content/
+layout/
+site.json
+```
+
+Generate it with:
+
+```sh
+makesitex --output public
+```
+
+The repository itself contains a complete example. To build and preview it:
+
+```sh
+git clone https://github.com/luismedel/makesitex.git
 cd makesitex
-pip3 install bluish
+python -m venv .e_make
+.e_make/bin/pip install -e .
+.e_make/bin/makesitex --output public
+cp -R static/. public/
+python -m http.server 8000 -d public
 ```
 
-### Build the example site
+The generator writes rendered pages only. Copying files from `static/` is a
+separate build step so each site can decide how its assets are managed.
 
-The Bluish `site` action builds the example site into the `public` directory, handling any necessary package installations.
+## Command-line interface
 
-```sh
-blu site
+```text
+makesitex [OPTIONS]
+
+  --all                Include files prefixed with an underscore.
+  --config FILE        Configuration file. Default: site.json.
+  --layout DIRECTORY   Jinja template directory. Default: layout.
+  --content DIRECTORY  Content directory. Default: content.
+  --output DIRECTORY   Output directory. Default: public.
+  --overwrite-output   Allow writing into an existing output directory.
+  --help               Show the command help.
 ```
 
-Your site is now generated in the `./public` directory.
+## Site structure
 
-To preview the site locally, you can start a web server and access it at http://localhost:8000 with the `serve` command:
-
-```sh
-blu serve
+```text
+content/
+  _index.md
+  404.md
+  blog/
+    _index.md
+    2026-11-27-hello.md
+layout/
+  page.html
+  post.html
+  list.html
+  item.html
+  feed.xml
+  item.xml
+  feed.atom
+  item.atom
+site.json
 ```
 
-> Note: Autoreload is not supported at this time.
+- Root content becomes regular pages.
+- `content/_index.md` becomes the home page.
+- A subdirectory under `content/` is configured through `content_dirs`.
+- A content directory can generate its own listing, RSS feed, and Atom feed.
+- Files prefixed with `_` are excluded from normal post generation. The
+  special `_index.md` file supplies introductory content for an index.
+- `--all` includes underscore-prefixed files, which is useful for previews.
 
-## Folder Structure
+Markdown files may contain a simple front-matter block:
 
-The main folders in `makesitex` are:
+```markdown
+---
+title: Hello
+slug: hello-world
+date: 2026-11-27
+summary: A short description.
+template: post.html
+---
 
-- `content/`: Contains the markdown or HTML files for each page or post.
-- `content/<dir>/`: Each subdirectory is considered a content directory with its own configuration (see below).
-- `layout/`: Holds the template files, including `list.html` for index pages and `feed.xml` for RSS.
-- `public/`: This is the output directory where the generated site is stored after running `blu site`.
-- `static/`: Contains the static files that need to be copied into the `public/` directory.
+Page content.
+```
 
-## Basic config
+The date and slug default to values inferred from a filename such as
+`2026-11-27-hello.md`. Front matter overrides those inferred values.
 
-You can define any attributes you need in `site.json` and use them directly in the site templates.
+## Configuration
 
-The only essential attribute is content_dirs, which lists content directories and any specific settings for each one. However, if you’re just creating a flat site, this can be omitted.
-
-The root itself acts as an implicit content directory.
-
-Example `site.json`:
+Values from `site.json` are available directly to content and templates:
 
 ```json
 {
     "author": "Luis Medel",
     "site_subtitle": "Another makesitex site",
     "site_description": "",
-
-    "menu": [
-        ["/home", ""],
-        ["/blog", "blog"],
-        ["/software", "https://github.com/luismedel"]
+    "date_human_format": "%d %b, %Y",
+    "markdown_extensions": [
+        "fenced_code",
+        "pymdownx.tilde",
+        "pymdownx.tasklist"
     ],
-
     "content_dirs": {
-        "drafts": {
-            "generate_rss": false
-        },
         "blog": {
             "title": "My blog",
             "slug": "blog",
@@ -88,93 +143,88 @@ Example `site.json`:
 }
 ```
 
-In addition to the properties defined in site.json, makesitex provides a few useful variables for your site:
+Each entry in `content_dirs` corresponds to `content/<name>/`:
 
-- `{{ short_date }}`: Displays date in `yyyy-mm-dd` format.
-- `{{ human_date }}`: Localized date format (default is `%d %b, %Y`). Customize via `date_human_format` in `site.json`.
-- `{{ current_year }}`: Displays the current year, `datetime.now().year`.
+- `title` is exposed to its templates.
+- `slug` changes its output directory; it defaults to the entry name.
+- `generate_index` renders `layout/list.html` and `layout/item.html`.
+- `generate_rss` renders both RSS and Atom feeds.
 
-## Home
+The generator also provides these values:
 
-Add your homepage content to the `content/_index.{md|html}` file.
+- `short_date`: date formatted as `YYYY-MM-DD`.
+- `human_date`: date formatted with `date_human_format`.
+- `rfc_2822_date`: feed-compatible date.
+- `current_year`: year at build time.
+- `current_content_dir`: configuration for the section being rendered.
+- `content`: rendered page body or rendered list items.
 
-## Content directories
+If a page defines `template` in its front matter, that template replaces the
+default `page.html` or `post.html`.
 
-For each content_dir entry in site.json:
+## Rendering process
 
-- Set `generate_index` to `true` to create an index page (using the `layout/list.html` template) listing all files in that directory. To add custom content to this listing, place an `_index.{md|html}` file in the directory.
-- Set `generate_rss` to `true` to generate an RSS feed (based on the `layout/feed.xml` template, though modification is generally unnecessary unless you need specific XML adjustments).
+A build performs these stages:
 
-All files within a content directory are processed. However, without an index or RSS feed, they will be undiscoverable.
+1. Load defaults and merge `site.json`.
+2. Create the Jinja environment from `layout/`.
+3. Read front matter and infer missing dates and slugs.
+4. Render Jinja expressions inside the source content.
+5. Convert Markdown to HTML using the configured extensions.
+6. Apply the page or post template.
+7. Build configured indexes and feeds.
+8. Write the resulting files to the output directory.
 
-## Publishing on Gitlab pages
+The code is split without a package directory:
 
-Use the included `.gitlab-ci.yml` configuration file.
+- `makesitex.py` defines the command and preserves the original `make_site`
+  entry point.
+- `makesitex_core.py` contains `SiteBuilder`, `ContentRenderer`, path and
+  option objects, and the parsing/rendering helpers.
 
-```yaml
-image: luismedel/bluish-alpine:latest
+## Using the Python API
 
-variables:
-  GIT_SUBMODULE_STRATEGY: recursive
+```python
+from makesitex_core import BuildOptions, SiteBuilder, SitePaths
 
-pages:
-  script:
-    - blu site
-  artifacts:
-    paths:
-      - public
-  only:
-    - master
+SiteBuilder(
+    SitePaths(
+        config="site.json",
+        layout="layout",
+        content="content",
+        output="public",
+    ),
+    BuildOptions(include_drafts=False, overwrite_output=True),
+).build()
 ```
 
-## Publishing on Github pages
+## Development
 
-Use the included `.github/workflows/site-deploy.yml` configuration file.
+Create a virtual environment and install the project plus linting tools:
 
-```yaml
-name: CD
-
-on:
-  push:
-    branches: [ "master" ]
-  pull_request:
-    branches: [ "master" ]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: luismedel/setup-bluish@v3
-      - run: blu site
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./public
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-
-    permissions:
-      pages: write
-      id-token: write
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+```sh
+python -m venv .e_make
+.e_make/bin/pip install -e .
+.e_make/bin/pip install -r requirements-linting.txt
 ```
 
-## Example site?
+Run the checks:
 
-[Yes!](https://luismedel.github.io/makesitex/)
+```sh
+.e_make/bin/ruff check makesitex.py makesitex_core.py
+.e_make/bin/ruff format --check makesitex.py makesitex_core.py
+.e_make/bin/mypy --ignore-missing-imports \
+  --python-version=3.11 makesitex.py makesitex_core.py
+```
+
+The optional [Bluish](https://github.com/luismedel/bluish) configuration also
+provides `blu site`, `blu serve`, and the CI actions.
+
+## Example site
+
+The example is published at
+[luismedel.github.io/makesitex](https://luismedel.github.io/makesitex/).
 
 ## License
 
-This project is licensed under the MIT License. See the `LICENSE` file for more details.
+MIT. See [LICENSE](LICENSE).

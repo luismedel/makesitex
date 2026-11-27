@@ -10,6 +10,13 @@
         ["/software", "https://github.com/luismedel"]
     ],
 
+    "markdown_extensions": [
+        "fenced_code",
+        "pymdownx.tilde",
+        "pymdownx.tasklist",
+        "mdx_inline_graphviz"
+    ],
+
     "content_dirs": {
         "drafts": {
             "generate_rss": false

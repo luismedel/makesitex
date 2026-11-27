@@ -23,7 +23,7 @@ jobs:
       - run: |
           . "${{ env_dir }}/bin/activate"
           mypy --version
-          mypy --ignore-missing-imports --python-version=${{ python_version }} makesitex.py
+          mypy --ignore-missing-imports --python-version=${{ python_version }} makesitex.py makesitex_core.py
           echo ""
 
   lint:
@@ -34,7 +34,7 @@ jobs:
       - run: |
           . "${{ env_dir }}/bin/activate"
           ruff version
-          ruff check makesitex.py
+          ruff check makesitex.py makesitex_core.py
           echo ""
 
   lint-fix:
@@ -45,6 +45,6 @@ jobs:
       - run: |
           . "${{ env_dir }}/bin/activate"
           ruff version
-          ruff check --select I --fix makesitex.py
-          ruff format makesitex.py
+          ruff check --select I --fix makesitex.py makesitex_core.py
+          ruff format makesitex.py makesitex_core.py
           echo ""
