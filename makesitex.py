@@ -51,32 +51,36 @@ def make_site(
 
 
 @click.command()
-@click.option("--all", is_flag=True, help="Generate all content, including drafts.")
+@click.option("--all", is_flag=True, help="Include underscore-prefixed content.")
 @click.option(
     "--config",
     type=click.Path(dir_okay=False),
     default="site.json",
-    help="Path to the configuration file.",
+    help="Configuration file.",
 )
 @click.option(
     "--layout",
     type=click.Path(file_okay=False, exists=True),
     default="layout",
-    help="Path to the layout directory.",
+    help="Jinja template directory.",
 )
 @click.option(
     "--content",
     type=click.Path(file_okay=False, exists=True),
     default="content",
-    help="Path to the content directory.",
+    help="Content directory.",
 )
 @click.option(
     "--output",
     type=click.Path(file_okay=False),
     default="public",
-    help="Path to the output directory.",
+    help="Output directory.",
 )
-@click.option("--overwrite-output", is_flag=True, help="Overwrite output directory.")
+@click.option(
+    "--overwrite-output",
+    is_flag=True,
+    help="Allow an existing output directory.",
+)
 def main(
     all: bool,
     config: str,

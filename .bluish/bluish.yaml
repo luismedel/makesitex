@@ -2,7 +2,6 @@ var:
   env_dir: .e_make
   public_dir: ./public
   server_port: 8000
-  # Set to true to cleanup the venv after building the site
   cleanup_after_build: false
 
 jobs:
@@ -41,7 +40,7 @@ jobs:
     echo_commands: false
     steps:
       - run: |
-          echo "Starting http server on http://localhost:${{ server_port }}. Press Ctrl+C to stop.";
+          echo "Serving http://localhost:${{ server_port }}";
           if python3 -c 'import http.server'; then
               python3 -m http.server ${{ server_port }};
           elif python -c 'import http.server'; then
@@ -49,5 +48,5 @@ jobs:
           elif python -c 'import SimpleHTTPServer'; then
               python -m SimpleHTTPServer ${{ server_port }};
           else
-              echo Cannot find Python http.server or SimpleHTTPServer;
+              echo Python HTTP server not found;
           fi;

@@ -1,12 +1,8 @@
 # makesitex
 
 A small static-site generator based on Sunaina Pai's
-[makesite](https://github.com/sunainapai/makesite).
-
-makesitex turns Markdown or HTML content into a static site using Jinja
-templates and a single JSON configuration file. It intentionally remains a
-small, flat Python project: one command-line module and one reusable core
-module.
+[makesite](https://github.com/sunainapai/makesite). It renders Markdown or
+HTML with Jinja templates configured from `site.json`.
 
 ## Installation
 
@@ -23,8 +19,7 @@ For a reproducible site build, pin a tag or commit in its requirements file:
 makesitex @ git+https://github.com/luismedel/makesitex.git@<commit>
 ```
 
-The installation provides the `makesitex` command. It can also be invoked as
-`python -m makesitex`.
+You can also run the command as `python -m makesitex`.
 
 ## Quick start
 
@@ -42,7 +37,7 @@ Generate it with:
 makesitex --output public
 ```
 
-The repository itself contains a complete example. To build and preview it:
+Build and preview the included example:
 
 ```sh
 git clone https://github.com/luismedel/makesitex.git
@@ -54,8 +49,7 @@ cp -R static/. public/
 python -m http.server 8000 -d public
 ```
 
-The generator writes rendered pages only. Copying files from `static/` is a
-separate build step so each site can decide how its assets are managed.
+The generator renders pages only; copy static assets as a separate build step.
 
 ## Command-line interface
 
@@ -94,11 +88,11 @@ site.json
 
 - Root content becomes regular pages.
 - `content/_index.md` becomes the home page.
-- A subdirectory under `content/` is configured through `content_dirs`.
-- A content directory can generate its own listing, RSS feed, and Atom feed.
+- Configure subdirectories through `content_dirs` to generate listings and
+  feeds.
 - Files prefixed with `_` are excluded from normal post generation. The
   special `_index.md` file supplies introductory content for an index.
-- `--all` includes underscore-prefixed files, which is useful for previews.
+- `--all` includes underscore-prefixed files.
 
 Markdown files may contain a simple front-matter block:
 
@@ -164,8 +158,6 @@ default `page.html` or `post.html`.
 
 ## Rendering process
 
-A build performs these stages:
-
 1. Load defaults and merge `site.json`.
 2. Create the Jinja environment from `layout/`.
 3. Read front matter and infer missing dates and slugs.
@@ -174,13 +166,6 @@ A build performs these stages:
 6. Apply the page or post template.
 7. Build configured indexes and feeds.
 8. Write the resulting files to the output directory.
-
-The code is split without a package directory:
-
-- `makesitex.py` defines the command and preserves the original `make_site`
-  entry point.
-- `makesitex_core.py` contains `SiteBuilder`, `ContentRenderer`, path and
-  option objects, and the parsing/rendering helpers.
 
 ## Using the Python API
 
@@ -200,7 +185,7 @@ SiteBuilder(
 
 ## Development
 
-Create a virtual environment and install the project plus linting tools:
+Install the project and linting tools:
 
 ```sh
 python -m venv .e_make
@@ -217,12 +202,8 @@ Run the checks:
   --python-version=3.11 makesitex.py makesitex_core.py
 ```
 
-The optional [Bluish](https://github.com/luismedel/bluish) configuration also
-provides `blu site`, `blu serve`, and the CI actions.
-
 ## Example site
 
-The example is published at
 [luismedel.github.io/makesitex](https://luismedel.github.io/makesitex/).
 
 ## License
