@@ -8,12 +8,16 @@ on:
   workflow_dispatch:
 
 jobs:
-  lint:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: luismedel/setup-bluish@v3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - run: |
-          bluish --version
-          blu ci:mypy
-          blu ci:lint
+          python -m pip install -r requirements-makesitex.txt -r requirements-linting.txt --disable-pip-version-check
+          ruff check makesitex.py makesitex_core.py
+          ruff format --check makesitex.py makesitex_core.py
+          mypy --ignore-missing-imports --python-version=3.11 makesitex.py makesitex_core.py
+          makesitex --output public

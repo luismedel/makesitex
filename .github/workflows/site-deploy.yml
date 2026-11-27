@@ -12,8 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: luismedel/setup-bluish@v3
-      - run: blu site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          python -m pip install -r requirements-makesitex.txt --disable-pip-version-check
+          makesitex --output public
+          cp -R static/. public/
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
